@@ -1,11 +1,4 @@
-use axum::{
-    Extension, Json,
-    extract::{
-        State,
-        ws::{WebSocket, WebSocketUpgrade},
-    },
-    response::{IntoResponse, Json as ResponseJson},
-};
+use axum::{Extension, Json, extract::State, response::Json as ResponseJson};
 use db::models::{
     draft::{Draft, DraftType, UpsertDraft},
     execution_process::{ExecutionProcess, ExecutionProcessRunReason},
@@ -21,7 +14,6 @@ use executors::{
     },
     profile::ExecutorProfileId,
 };
-use futures_util::{SinkExt, StreamExt, TryStreamExt};
 use serde::{Deserialize, Serialize};
 use services::services::container::ContainerService;
 use sqlx::Error as SqlxError;
@@ -424,53 +416,6 @@ pub async fn delete_retry_follow_up_draft(
         .events()
         .emit_deleted_retry_draft_for_attempt(task_attempt.id);
     Ok(ResponseJson(ApiResponse::success(())))
-}
-
-#[axum::debug_handler]
-pub async fn stream_follow_up_draft_ws(
-    ws: WebSocketUpgrade,
-    Extension(task_attempt): Extension<TaskAttempt>,
-    State(deployment): State<DeploymentImpl>,
-) -> impl IntoResponse {
-    ws.on_upgrade(move |socket| async move {
-        if let Err(e) = handle_follow_up_draft_ws(socket, deployment, task_attempt.id).await {
-            tracing::warn!("follow-up draft WS closed: {}", e);
-        }
-    })
-}
-
-async fn handle_follow_up_draft_ws(
-    socket: WebSocket,
-    deployment: DeploymentImpl,
-    task_attempt_id: uuid::Uuid,
-) -> anyhow::Result<()> {
-    let mut stream = deployment
-        .events()
-        .stream_follow_up_draft_for_attempt_raw(task_attempt_id)
-        .await?
-        .map_ok(|msg| msg.to_ws_message_unchecked());
-
-    // Split socket into sender and receiver
-    let (mut sender, mut receiver) = socket.split();
-
-    // Drain (and ignore) any client->server messages so pings/pongs work
-    tokio::spawn(async move { while let Some(Ok(_)) = receiver.next().await {} });
-
-    // Forward server messages
-    while let Some(item) = stream.next().await {
-        match item {
-            Ok(msg) => {
-                if sender.send(msg).await.is_err() {
-                    break;
-                }
-            }
-            Err(e) => {
-                tracing::error!("stream error: {}", e);
-                break;
-            }
-        }
-    }
-    Ok(())
 }
 
 #[axum::debug_handler]

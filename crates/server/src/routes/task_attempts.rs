@@ -339,30 +339,6 @@ pub async fn follow_up(
     Ok(ResponseJson(ApiResponse::success(execution_process)))
 }
 
-// Draft response/types moved to routes::task_attempt_drafts
-
-// UpdateFollowUpDraftRequest moved to routes::task_attempt_drafts
-
-// UpdateRetryFollowUpDraftRequest moved to routes::task_attempt_drafts
-
-// SetQueueRequest moved to routes::task_attempt_drafts
-
-// Draft helpers moved to routes::task_attempt_drafts
-
-// save_follow_up_draft moved to routes::task_attempt_drafts
-
-// save_retry_follow_up_draft moved to routes::task_attempt_drafts
-
-// delete_retry_follow_up_draft moved to routes::task_attempt_drafts
-
-// unified draft fetch helper provided above; route-level update helper removed in favor of db::models::draft::Draft::update_partial
-
-// follow-up draft WS moved to routes::task_attempt_drafts
-
-// set_follow_up_queue moved to routes::task_attempt_drafts
-
-// start_follow_up_from_draft moved to routes::task_attempt_drafts
-
 #[axum::debug_handler]
 pub async fn replace_process(
     Extension(task_attempt): Extension<TaskAttempt>,
@@ -1241,11 +1217,6 @@ pub fn router(deployment: &DeploymentImpl) -> Router<DeploymentImpl> {
                 .delete(task_attempt_drafts::delete_draft),
         )
         .route("/draft/queue", post(task_attempt_drafts::set_draft_queue))
-        // Keep existing attempt-level WS for drafts (path unchanged to avoid client churn)
-        .route(
-            "/follow-up-draft/stream/ws",
-            get(task_attempt_drafts::stream_follow_up_draft_ws),
-        )
         .route("/replace-process", post(replace_process))
         .route("/commit-info", get(get_commit_info))
         .route("/commit-compare", get(compare_commit_to_head))

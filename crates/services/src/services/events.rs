@@ -433,12 +433,6 @@ impl EventService {
         &self.msg_store
     }
 
-    // stream_tasks_raw moved to streams.rs
-
-    // stream_execution_processes_for_attempt_raw moved to streams.rs
-
-    // stream_follow_up_draft_for_attempt_raw moved to streams.rs
-
     /// Emit a targeted event indicating the retry draft for a given attempt was cleared.
     ///
     /// This helps WS clients update immediately on DELETE flows where the SQLite
