@@ -1875,6 +1875,9 @@ pub async fn get_transcript(
                     NormalizedEntryType::Thinking => ("thinking".to_string(), None),
                     NormalizedEntryType::Loading => ("loading".to_string(), None),
                     NormalizedEntryType::NextAction { .. } => ("next_action".to_string(), None),
+                    NormalizedEntryType::TokenUsageInfo(_) => {
+                        ("token_usage_info".to_string(), None)
+                    }
                 };
 
                 indexed_entries.push((
